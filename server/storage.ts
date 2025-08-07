@@ -9,6 +9,7 @@ export interface IStorage {
   createUser(user: InsertUser): Promise<User>;
   getAllPhotos(): Promise<Photo[]>;
   createPhoto(photo: InsertPhoto): Promise<Photo>;
+  deletePhoto(id: number): Promise<boolean>;
 }
 
 export class MemStorage implements IStorage {
@@ -50,6 +51,10 @@ export class MemStorage implements IStorage {
     const photo: Photo = { ...insertPhoto, id };
     this.photos.set(id, photo);
     return photo;
+  }
+
+  async deletePhoto(id: number): Promise<boolean> {
+    return this.photos.delete(id);
   }
 }
 

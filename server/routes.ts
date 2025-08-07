@@ -83,6 +83,51 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Delete photo with password protection
+  app.delete("/api/photos/:id", async (req, res) => {
+    try {
+      const password = req.body.password;
+      if (password !== "segreta") {
+        return res.status(401).json({ error: "Password non corretta" });
+      }
+
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID foto non valido" });
+      }
+
+      // Get photo info before deleting to remove file
+      const photos = await storage.getAllPhotos();
+      const photo = photos.find(p => p.id === id);
+      
+      if (!photo) {
+        return res.status(404).json({ error: "Foto non trovata" });
+      }
+
+      // Delete from storage
+      const deleted = await storage.deletePhoto(id);
+      
+      if (deleted) {
+        // Try to delete physical file
+        try {
+          const filePath = path.join(uploadDir, photo.filename);
+          if (fs.existsSync(filePath)) {
+            fs.unlinkSync(filePath);
+          }
+        } catch (fileError) {
+          console.error("Errore eliminazione file:", fileError);
+          // Continue even if file deletion fails
+        }
+        
+        res.json({ message: "Foto eliminata con successo" });
+      } else {
+        res.status(404).json({ error: "Foto non trovata" });
+      }
+    } catch (error) {
+      res.status(500).json({ error: "Errore nell'eliminare la foto" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { ChevronLeft, ChevronRight, Play, Pause, Upload, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Play, Pause, Upload, X, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -24,7 +24,9 @@ export default function PhotoSlideshow({ className = "" }: PhotoSlideshowProps) 
   const [isPlaying, setIsPlaying] = useState(true);
   const [showUpload, setShowUpload] = useState(false);
   const [password, setPassword] = useState("");
+  const [deletePassword, setDeletePassword] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [activeTab, setActiveTab] = useState<'upload' | 'manage'>('upload');
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
@@ -94,12 +96,45 @@ export default function PhotoSlideshow({ className = "" }: PhotoSlideshowProps) 
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/photos"] });
-      setShowUpload(false);
       setPassword("");
       setSelectedFile(null);
       toast({
         title: "Successo",
         description: "Foto caricata con successo!",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Errore",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async ({ photoId, password }: { photoId: number; password: string }) => {
+      const response = await fetch(`/api/photos/${photoId}`, {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ password }),
+      });
+      
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Errore durante eliminazione');
+      }
+      
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/photos"] });
+      setDeletePassword("");
+      toast({
+        title: "Successo",
+        description: "Foto eliminata con successo!",
       });
     },
     onError: (error: Error) => {
@@ -143,6 +178,19 @@ export default function PhotoSlideshow({ className = "" }: PhotoSlideshowProps) 
     if (file) {
       setSelectedFile(file);
     }
+  };
+
+  const handleDeletePhoto = (photoId: number) => {
+    if (!deletePassword) {
+      toast({
+        title: "Errore",
+        description: "Inserisci la password per eliminare",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    deleteMutation.mutate({ photoId, password: deletePassword });
   };
 
   if (isLoading) {
@@ -230,55 +278,144 @@ export default function PhotoSlideshow({ className = "" }: PhotoSlideshowProps) 
         </div>
       </div>
 
-      {/* Upload modal */}
+      {/* Upload/Management modal */}
       {showUpload && (
         <div className="absolute inset-0 bg-black/80 flex items-center justify-center p-4 z-10">
-          <div className="bg-white rounded-lg p-6 w-full max-w-sm">
+          <div className="bg-white rounded-lg p-6 w-full max-w-lg max-h-[80vh] overflow-y-auto">
             <div className="flex justify-between items-center mb-4">
-              <h3 className="text-lg font-semibold">Carica Foto</h3>
+              <h3 className="text-lg font-semibold">Gestisci Foto</h3>
               <Button
                 variant="ghost"
                 size="icon"
-                onClick={() => setShowUpload(false)}
+                onClick={() => {
+                  setShowUpload(false);
+                  setActiveTab('upload');
+                  setPassword("");
+                  setDeletePassword("");
+                  setSelectedFile(null);
+                }}
               >
                 <X className="h-4 w-4" />
               </Button>
             </div>
             
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium mb-2">
-                  Seleziona foto
-                </label>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/*"
-                  onChange={handleFileSelect}
-                  className="w-full p-2 border rounded"
-                />
-              </div>
-              
-              <div>
-                <label className="block text-sm font-medium mb-2">
-                  Password
-                </label>
-                <Input
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Inserisci password"
-                />
-              </div>
-              
+            {/* Tab navigation */}
+            <div className="flex space-x-1 mb-4">
               <Button
-                onClick={handleUpload}
-                disabled={!selectedFile || !password || uploadMutation.isPending}
-                className="w-full"
+                variant={activeTab === 'upload' ? 'default' : 'ghost'}
+                size="sm"
+                onClick={() => setActiveTab('upload')}
+                className="flex-1"
               >
-                {uploadMutation.isPending ? "Caricamento..." : "Carica"}
+                <Upload className="h-4 w-4 mr-2" />
+                Carica
+              </Button>
+              <Button
+                variant={activeTab === 'manage' ? 'default' : 'ghost'}
+                size="sm"
+                onClick={() => setActiveTab('manage')}
+                className="flex-1"
+              >
+                <Trash2 className="h-4 w-4 mr-2" />
+                Rimuovi
               </Button>
             </div>
+
+            {/* Upload tab */}
+            {activeTab === 'upload' && (
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium mb-2">
+                    Seleziona foto
+                  </label>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handleFileSelect}
+                    className="w-full p-2 border rounded"
+                  />
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium mb-2">
+                    Password
+                  </label>
+                  <Input
+                    type="password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Inserisci password"
+                  />
+                </div>
+                
+                <Button
+                  onClick={handleUpload}
+                  disabled={!selectedFile || !password || uploadMutation.isPending}
+                  className="w-full"
+                >
+                  {uploadMutation.isPending ? "Caricamento..." : "Carica"}
+                </Button>
+              </div>
+            )}
+
+            {/* Management tab */}
+            {activeTab === 'manage' && (
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium mb-2">
+                    Password per eliminare
+                  </label>
+                  <Input
+                    type="password"
+                    value={deletePassword}
+                    onChange={(e) => setDeletePassword(e.target.value)}
+                    placeholder="Inserisci password"
+                  />
+                </div>
+                
+                <div className="space-y-2 max-h-60 overflow-y-auto">
+                  <h4 className="text-sm font-medium">Foto caricate:</h4>
+                  {photos.length === 0 ? (
+                    <p className="text-sm text-gray-500 text-center py-4">
+                      Nessuna foto caricata
+                    </p>
+                  ) : (
+                    photos.map((photo) => (
+                      <div key={photo.id} className="flex items-center justify-between p-2 border rounded">
+                        <div className="flex items-center space-x-2">
+                          <img
+                            src={`/uploads/${photo.filename}`}
+                            alt={photo.originalName}
+                            className="w-12 h-12 object-cover rounded"
+                            onError={(e) => {
+                              e.currentTarget.style.display = 'none';
+                            }}
+                          />
+                          <div>
+                            <p className="text-sm font-medium truncate max-w-32">
+                              {photo.originalName}
+                            </p>
+                            <p className="text-xs text-gray-500">
+                              {new Date(photo.uploadedAt).toLocaleDateString()}
+                            </p>
+                          </div>
+                        </div>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleDeletePhoto(photo.id)}
+                          disabled={!deletePassword || deleteMutation.isPending}
+                          className="text-red-600 hover:text-red-800 hover:bg-red-50"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}
