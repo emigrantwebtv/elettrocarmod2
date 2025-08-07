@@ -69,7 +69,6 @@ export default function DoveSiamo() {
               controls
               autoPlay
               loop
-              muted
               className="w-full rounded-lg"
               style={{ aspectRatio: '16/9' }}
             >
