@@ -38,6 +38,10 @@ const upload = multer({
 export async function registerRoutes(app: Express): Promise<Server> {
   // Serve uploaded files statically
   app.use('/uploads', express.static(uploadDir));
+  
+  // Serve attached assets statically
+  const attachedAssetsDir = path.join(process.cwd(), 'attached_assets');
+  app.use('/attached_assets', express.static(attachedAssetsDir));
 
   // Get all photos
   app.get("/api/photos", async (req, res) => {
