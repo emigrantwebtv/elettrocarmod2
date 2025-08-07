@@ -92,6 +92,8 @@ The application is configured for production deployment with:
 - Added comprehensive contact information (address, hours, phone, email)
 - Included detailed driving directions and parking information
 - Applied responsive design with proper mobile optimization
+- Updated "Dove Siamo" page with new business image and promotional video for tires
+- Replaced placeholder content with authentic business assets
 
 ### Previous Updates (December 2024)
 - Updated all page descriptions with custom Italian content for Elettrocar business

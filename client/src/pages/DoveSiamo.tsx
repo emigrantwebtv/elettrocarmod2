@@ -17,7 +17,7 @@ export default function DoveSiamo() {
         <div className="bg-white rounded-xl shadow-lg overflow-hidden">
           {/* Immagine */}
           <img
-            src="https://images.unsplash.com/photo-1441986300917-64674bd600d8?ixlib=rb-4.0.3&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&w=800&h=400"
+            src="/attached_assets/dove siamo_1754563438652.jpg"
             alt="Sede ELETTROCAR"
             className="w-full h-80 object-cover"
           />
@@ -64,10 +64,18 @@ export default function DoveSiamo() {
         {/* Video section spostata in basso */}
         <div className="bg-white rounded-xl shadow-lg overflow-hidden mt-6">
           <div className="p-6">
-            <div className="bg-gray-100 rounded-lg p-8 text-center border-2 border-dashed border-gray-300">
-              <Play className="h-16 w-16 text-primary mb-4 mx-auto" />
-              <p className="text-secondary">Video Come Raggiungerci</p>
-            </div>
+            <h3 className="text-xl font-bold text-primary mb-4 text-center">Video Promozionale Pneumatici</h3>
+            <video
+              controls
+              autoPlay
+              loop
+              muted
+              className="w-full rounded-lg"
+              style={{ aspectRatio: '16/9' }}
+            >
+              <source src="/attached_assets/gomme callara_1754563438652.mp4" type="video/mp4" />
+              Il tuo browser non supporta il tag video.
+            </video>
           </div>
         </div>
       </main>
