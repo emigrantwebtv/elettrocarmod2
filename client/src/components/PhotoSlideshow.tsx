@@ -1,0 +1,287 @@
+import { useState, useEffect, useRef } from "react";
+import { ChevronLeft, ChevronRight, Play, Pause, Upload, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
+import type { Photo } from "@shared/schema";
+import photo1 from "@assets/11_1754458316126.jpg";
+import photo2 from "@assets/44_1754458325476.jpg";
+import photo3 from "@assets/22_1754458363654.jpg";
+
+interface PhotoSlideshowProps {
+  className?: string;
+}
+
+const defaultPhotos = [
+  photo1,
+  photo2,
+  photo3
+];
+
+export default function PhotoSlideshow({ className = "" }: PhotoSlideshowProps) {
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(true);
+  const [showUpload, setShowUpload] = useState(false);
+  const [password, setPassword] = useState("");
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const intervalRef = useRef<NodeJS.Timeout | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  // Fetch photos from API
+  const { data: photos = [], isLoading } = useQuery<Photo[]>({
+    queryKey: ["/api/photos"],
+  });
+
+  // Create combined photo list with URLs
+  const allPhotos = [
+    ...defaultPhotos.map((url, index) => ({ 
+      id: `default-${index}`, 
+      url, 
+      isDefault: true 
+    })),
+    ...photos.map(photo => ({ 
+      id: photo.id.toString(), 
+      url: `/uploads/${photo.filename}`, 
+      isDefault: false 
+    }))
+  ];
+
+  // Shuffle photos randomly
+  const [shuffledPhotos, setShuffledPhotos] = useState(allPhotos);
+
+  useEffect(() => {
+    const shuffled = [...allPhotos].sort(() => Math.random() - 0.5);
+    setShuffledPhotos(shuffled);
+    setCurrentIndex(0);
+  }, [photos]);
+
+  // Auto-play functionality
+  useEffect(() => {
+    if (isPlaying && shuffledPhotos.length > 1) {
+      intervalRef.current = setInterval(() => {
+        setCurrentIndex((prev) => (prev + 1) % shuffledPhotos.length);
+      }, 5000); // Change photo every 5 seconds
+    } else {
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+        intervalRef.current = null;
+      }
+    }
+
+    return () => {
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+      }
+    };
+  }, [isPlaying, shuffledPhotos.length]);
+
+  const uploadMutation = useMutation({
+    mutationFn: async (formData: FormData) => {
+      const response = await fetch('/api/photos/upload', {
+        method: 'POST',
+        body: formData,
+      });
+      
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Errore durante upload');
+      }
+      
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/photos"] });
+      setShowUpload(false);
+      setPassword("");
+      setSelectedFile(null);
+      toast({
+        title: "Successo",
+        description: "Foto caricata con successo!",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Errore",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handlePrevious = () => {
+    setCurrentIndex((prev) => 
+      prev === 0 ? shuffledPhotos.length - 1 : prev - 1
+    );
+  };
+
+  const handleNext = () => {
+    setCurrentIndex((prev) => (prev + 1) % shuffledPhotos.length);
+  };
+
+  const handleUpload = () => {
+    if (!selectedFile || !password) {
+      toast({
+        title: "Errore",
+        description: "Seleziona un file e inserisci la password",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append('photo', selectedFile);
+    formData.append('password', password);
+    
+    uploadMutation.mutate(formData);
+  };
+
+  const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      setSelectedFile(file);
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className={`bg-gray-200 animate-pulse rounded-lg ${className}`} 
+           style={{ height: '320px' }}>
+        <div className="flex items-center justify-center h-full">
+          <span className="text-gray-500">Caricamento...</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (shuffledPhotos.length === 0) {
+    return (
+      <div className={`bg-gray-100 rounded-lg flex items-center justify-center ${className}`} 
+           style={{ height: '320px' }}>
+        <span className="text-gray-500">Nessuna foto disponibile</span>
+      </div>
+    );
+  }
+
+  return (
+    <div className={`relative bg-black rounded-lg overflow-hidden ${className}`}>
+      {/* Main image */}
+      <div className="relative" style={{ height: '320px' }}>
+        <img
+          src={shuffledPhotos[currentIndex].url}
+          alt={`Foto ${currentIndex + 1}`}
+          className="w-full h-full object-cover"
+          onError={(e) => {
+            // Fallback to default image if upload fails to load
+            e.currentTarget.src = defaultPhotos[0];
+          }}
+        />
+        
+        {/* Navigation arrows */}
+        <Button
+          variant="ghost"
+          size="icon"
+          className="absolute left-2 top-1/2 transform -translate-y-1/2 bg-black/50 text-white hover:bg-black/70"
+          onClick={handlePrevious}
+        >
+          <ChevronLeft className="h-6 w-6" />
+        </Button>
+        
+        <Button
+          variant="ghost"
+          size="icon"
+          className="absolute right-2 top-1/2 transform -translate-y-1/2 bg-black/50 text-white hover:bg-black/70"
+          onClick={handleNext}
+        >
+          <ChevronRight className="h-6 w-6" />
+        </Button>
+      </div>
+
+      {/* Controls */}
+      <div className="absolute bottom-0 left-0 right-0 bg-black/70 text-white p-3">
+        <div className="flex items-center justify-between">
+          {/* Photo counter */}
+          <span className="text-sm">
+            {currentIndex + 1} / {shuffledPhotos.length}
+          </span>
+
+          {/* Control buttons */}
+          <div className="flex items-center space-x-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setIsPlaying(!isPlaying)}
+              className="text-white hover:bg-white/20"
+            >
+              {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+            </Button>
+            
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setShowUpload(true)}
+              className="text-white hover:bg-white/20"
+            >
+              <Upload className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      {/* Upload modal */}
+      {showUpload && (
+        <div className="absolute inset-0 bg-black/80 flex items-center justify-center p-4 z-10">
+          <div className="bg-white rounded-lg p-6 w-full max-w-sm">
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="text-lg font-semibold">Carica Foto</h3>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setShowUpload(false)}
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+            
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium mb-2">
+                  Seleziona foto
+                </label>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleFileSelect}
+                  className="w-full p-2 border rounded"
+                />
+              </div>
+              
+              <div>
+                <label className="block text-sm font-medium mb-2">
+                  Password
+                </label>
+                <Input
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Inserisci password"
+                />
+              </div>
+              
+              <Button
+                onClick={handleUpload}
+                disabled={!selectedFile || !password || uploadMutation.isPending}
+                className="w-full"
+              >
+                {uploadMutation.isPending ? "Caricamento..." : "Carica"}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
