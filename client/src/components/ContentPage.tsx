@@ -11,6 +11,10 @@ interface ContentPageProps {
   videoUrl?: string;
   secondImageUrl?: string;
   secondImageAlt?: string;
+  leftImageUrl?: string;
+  leftImageAlt?: string;
+  rightImageUrl?: string;
+  rightImageAlt?: string;
 }
 
 export default function ContentPage({
@@ -22,6 +26,10 @@ export default function ContentPage({
   videoUrl,
   secondImageUrl,
   secondImageAlt,
+  leftImageUrl,
+  leftImageAlt,
+  rightImageUrl,
+  rightImageAlt,
 }: ContentPageProps) {
   return (
     <div className="min-h-screen">
@@ -36,13 +44,49 @@ export default function ContentPage({
       {/* Content */}
       <main className="container mx-auto px-4 py-6 pb-24">
         <div className="bg-white rounded-xl shadow-lg overflow-hidden">
-          <div className="flex justify-center bg-gray-50 py-4">
-            <img
-              src={imageUrl}
-              alt={imageAlt}
-              className="max-w-full h-auto object-contain"
-            />
-          </div>
+          {/* Three column layout */}
+          {(leftImageUrl || rightImageUrl) ? (
+            <div className="flex bg-gray-50 py-4 gap-2">
+              {/* Left image */}
+              <div className="flex-1 flex justify-center">
+                {leftImageUrl && (
+                  <img
+                    src={leftImageUrl}
+                    alt={leftImageAlt || "Immagine sinistra"}
+                    className="max-w-full h-auto object-contain"
+                  />
+                )}
+              </div>
+              
+              {/* Center image */}
+              <div className="flex-1 flex justify-center">
+                <img
+                  src={imageUrl}
+                  alt={imageAlt}
+                  className="max-w-full h-auto object-contain"
+                />
+              </div>
+              
+              {/* Right image */}
+              <div className="flex-1 flex justify-center">
+                {rightImageUrl && (
+                  <img
+                    src={rightImageUrl}
+                    alt={rightImageAlt || "Immagine destra"}
+                    className="max-w-full h-auto object-contain"
+                  />
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="flex justify-center bg-gray-50 py-4">
+              <img
+                src={imageUrl}
+                alt={imageAlt}
+                className="max-w-full h-auto object-contain"
+              />
+            </div>
+          )}
           
           {secondImageUrl && (
             <div className="flex justify-center bg-gray-50 py-4">
