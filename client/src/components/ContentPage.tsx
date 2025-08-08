@@ -43,11 +43,13 @@ export default function ContentPage({
           />
           
           {secondImageUrl && (
-            <img
-              src={secondImageUrl}
-              alt={secondImageAlt || "Immagine aggiuntiva"}
-              className="w-full h-60 object-cover"
-            />
+            <div className="flex justify-center bg-gray-50 py-4">
+              <img
+                src={secondImageUrl}
+                alt={secondImageAlt || "Immagine aggiuntiva"}
+                className="max-w-full h-auto object-contain"
+              />
+            </div>
           )}
           
           <div className="p-6">
