@@ -36,11 +36,13 @@ export default function ContentPage({
       {/* Content */}
       <main className="container mx-auto px-4 py-6 pb-24">
         <div className="bg-white rounded-xl shadow-lg overflow-hidden">
-          <img
-            src={imageUrl}
-            alt={imageAlt}
-            className="w-full h-80 object-contain bg-gray-50"
-          />
+          <div className="flex justify-center bg-gray-50 py-4">
+            <img
+              src={imageUrl}
+              alt={imageAlt}
+              className="max-w-full h-auto object-contain"
+            />
+          </div>
           
           {secondImageUrl && (
             <div className="flex justify-center bg-gray-50 py-4">
