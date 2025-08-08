@@ -46,7 +46,7 @@ export default function ContentPage({
             <img
               src={secondImageUrl}
               alt={secondImageAlt || "Immagine aggiuntiva"}
-              className="w-full h-80 object-contain bg-gray-50"
+              className="w-full h-60 object-cover"
             />
           )}
           
