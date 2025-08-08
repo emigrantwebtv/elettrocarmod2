@@ -9,6 +9,8 @@ interface ContentPageProps {
   description: string;
   videoTitle: string;
   videoUrl?: string;
+  secondImageUrl?: string;
+  secondImageAlt?: string;
 }
 
 export default function ContentPage({
@@ -18,6 +20,8 @@ export default function ContentPage({
   description,
   videoTitle,
   videoUrl,
+  secondImageUrl,
+  secondImageAlt,
 }: ContentPageProps) {
   return (
     <div className="min-h-screen">
@@ -37,6 +41,14 @@ export default function ContentPage({
             alt={imageAlt}
             className="w-full h-80 object-contain bg-gray-50"
           />
+          
+          {secondImageUrl && (
+            <img
+              src={secondImageUrl}
+              alt={secondImageAlt || "Immagine aggiuntiva"}
+              className="w-full h-80 object-contain bg-gray-50"
+            />
+          )}
           
           <div className="p-6">
             <p className="text-blue-600 leading-relaxed mb-6">
