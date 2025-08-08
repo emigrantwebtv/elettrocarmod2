@@ -35,7 +35,7 @@ export default function ContentPage({
           <img
             src={imageUrl}
             alt={imageAlt}
-            className="w-full h-80 object-cover"
+            className="w-full h-80 object-contain bg-gray-50"
           />
           
           <div className="p-6">
