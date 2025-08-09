@@ -265,6 +265,15 @@ export default function PhotoSlideshow({ className = "" }: PhotoSlideshowProps) 
             >
               {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
             </Button>
+            
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setShowUpload(true)}
+              className="text-white hover:bg-white/20"
+            >
+              <Upload className="h-4 w-4" />
+            </Button>
 
           </div>
         </div>
