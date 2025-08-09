@@ -308,7 +308,7 @@ export default function PhotoSlideshow({ className = "" }: PhotoSlideshowProps) 
                 className="flex-1"
               >
                 <Upload className="h-4 w-4 mr-2" />
-                Carica
+                Upload
               </Button>
               <Button
                 variant={activeTab === 'manage' ? 'default' : 'ghost'}
